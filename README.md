@@ -62,4 +62,3 @@ git add -A && git commit -m "Describe the change" && git push
 ## Still to do
 
 - Confirm the short descriptions under Leadership.
-- Make the job titles match between the site ("Job Shadow") and the résumé PDF ("Intern").
