@@ -30,11 +30,11 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="site-header">
-    <a class="site-header__name" href="#top">Madden Osherow</a>
+    <a class="site-header__name" href="#top">Madden Osherow <span class="site-header__meta">// USC Thornton</span></a>
     <nav class="nav" aria-label="Sections">
-      <a href="#experience">Experience</a>
-      <a href="#leadership">Leadership</a>
-      <a href="#music">Music</a>
+      <a href="#experience">Experience</a><span class="nav__sep" aria-hidden="true">//</span>
+      <a href="#leadership">Leadership</a><span class="nav__sep" aria-hidden="true">//</span>
+      <a href="#music">Music</a><span class="nav__sep" aria-hidden="true">//</span>
       <a href="#contact">Contact</a>
     </nav>
   </header>
@@ -52,8 +52,17 @@
       </h1>
       <div class="hero__intro">
         <p>Music Industry student at USC Thornton, working where music meets business and law.</p>
-        <p class="label">Los Angeles · New York</p>
         <a class="scroll-cue label" href="#about"><span>Scroll</span><i aria-hidden="true"></i></a>
+      </div>
+      <!-- A slim bar along the bottom of the opening screen. -->
+      <div class="hero__strip label">
+        <p class="hero__strip-links">
+          <a href="mailto:mosherow@usc.edu">Email</a> <span aria-hidden="true">//</span>
+          <a href="https://www.linkedin.com/in/madden-osherow/" target="_blank" rel="noopener">LinkedIn</a> <span aria-hidden="true">//</span>
+          <a href="assets/Madden-Osherow-Resume.pdf" target="_blank" rel="noopener">Résumé</a>
+        </p>
+        <p class="hero__status"><i aria-hidden="true"></i>Open to internships in music business and legal affairs</p>
+        <p class="hero__strip-end">Los Angeles // New York</p>
       </div>
     </section>
 
@@ -128,50 +137,59 @@
             </div>
           </li>
         </ol>
-
-        <figure class="quote" data-reveal>
-          <blockquote>
-            <p>“Madden demonstrated exceptional customer service and a proactive work ethic that far exceeded our expectations.”</p>
-          </blockquote>
-          <figcaption>
-            <strong>Morgan Ruiz</strong>
-            <span class="label">Senior Support and Distribution Team Lead, LANDR</span>
-          </figcaption>
-        </figure>
       </div>
     </section>
 
+    <!-- A light band that breaks up the dark page, holding the LANDR reference quote. -->
+    <section class="inverse" aria-label="Reference">
+      <figure class="quote quote--inverse" data-reveal>
+        <blockquote>
+          <p>“Madden demonstrated exceptional customer service and a proactive work ethic that far exceeded our expectations.”</p>
+        </blockquote>
+        <figcaption>
+          <strong>Morgan Ruiz</strong>
+          <span class="label">Senior Support and Distribution Team Lead, LANDR</span>
+        </figcaption>
+      </figure>
+    </section>
+
     <!-- ============ LEADERSHIP ============ -->
-    <section class="section" id="leadership" data-scene="bars">
+    <section class="section" id="leadership" data-scene="flock">
       <div class="col col--right">
         <header class="section-head" data-reveal>
           <span class="label">02</span>
           <h2>Leadership</h2>
         </header>
 
-        <ol class="rows">
+        <ol class="rows rows--dense">
           <li class="row" data-reveal>
-            <p class="row__when label"><span>Apr 2026 – Present</span><span>Los Angeles, CA</span></p>
             <div class="row__main">
               <h3>Kappa Alpha Order</h3>
               <p class="row__role">Treasurer</p>
+            </div>
+            <div class="row__side">
               <p class="row__desc">Manages the chapter’s finances, including budgeting, dues, and financial reporting.</p>
+              <p class="row__when label"><span>Apr 2026 – Present</span><span>Los Angeles, CA</span></p>
             </div>
           </li>
           <li class="row" data-reveal>
-            <p class="row__when label"><span>Jan 2026 – Present</span><span>Los Angeles, CA</span></p>
             <div class="row__main">
               <h3>USC Concerts Committee</h3>
               <p class="row__role">Project Risk Manager</p>
+            </div>
+            <div class="row__side">
               <p class="row__desc">Works on the risk management team behind the committee’s concerts.</p>
+              <p class="row__when label"><span>Jan 2026 – Present</span><span>Los Angeles, CA</span></p>
             </div>
           </li>
           <li class="row" data-reveal>
-            <p class="row__when label"><span>Sep 2025 – Present</span><span>Los Angeles, CA</span></p>
             <div class="row__main">
               <h3>840 West Records</h3>
               <p class="row__role">Business and Legal Department</p>
+            </div>
+            <div class="row__side">
               <p class="row__desc">Member of the label’s business and legal team.</p>
+              <p class="row__when label"><span>Sep 2025 – Present</span><span>Los Angeles, CA</span></p>
             </div>
           </li>
         </ol>
@@ -236,7 +254,6 @@
     <section class="section contact" id="contact" data-scene="wave">
       <p class="label" data-reveal>04 · Contact</p>
       <h2 class="contact__title" data-reveal>Let’s talk.</h2>
-      <p class="contact__lede" data-reveal>Open to internships in music business and legal affairs.</p>
       <div class="contact__emails" data-reveal>
         <a class="contact__email" href="mailto:mosherow@usc.edu">mosherow@usc.edu</a>
       </div>

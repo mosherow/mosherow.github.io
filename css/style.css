@@ -10,6 +10,7 @@
   --muted: #8a847a;       /* small labels */
   --line: rgba(236, 231, 223, 0.14);
   --accent: #d9a84e;      /* gold accent */
+  --muted-on-light: #5f5950; /* small labels on the light band */
 
   --serif: "Instrument Serif", "Iowan Old Style", "Times New Roman", serif;
   --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -141,9 +142,28 @@ main, .site-footer { position: relative; z-index: 1; }
 }
 .site-header a { text-decoration: none; }
 .site-header__name { color: var(--ink); }
-.nav { display: flex; gap: clamp(1rem, 2.4vw, 2.25rem); }
-.nav a { color: var(--muted); transition: color 0.3s; }
-.nav a:hover, .nav a.is-active { color: var(--ink); }
+.site-header__meta { color: var(--muted); }
+/* Menu links split by "//" (menu idea from samgoddard.co.uk, via Taste). */
+.nav { display: flex; align-items: center; gap: clamp(0.45rem, 0.9vw, 0.8rem); }
+.nav__sep { color: var(--muted); opacity: 0.6; }
+.nav a { color: var(--muted); }
+.nav a:hover, .nav a:focus-visible, .nav a.is-active { color: var(--ink); }
+.nav a.is-active { background-size: 100% 1px; }
+
+/* Underline that draws in from the left while the cursor is on a link.
+   Used by the menu and the bar at the bottom of the opening screen. */
+.nav a,
+.hero__strip a {
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 2px;
+  transition: color 0.3s, background-size 0.5s var(--ease);
+}
+.nav a:hover, .nav a:focus-visible,
+.hero__strip a:hover, .hero__strip a:focus-visible { background-size: 100% 1px; }
 
 /* ---------- Opening ---------- */
 
@@ -209,6 +229,40 @@ main, .site-footer { position: relative; z-index: 1; }
   0% { transform: translateX(-100%); }
   55%, 100% { transform: translateX(100%); }
 }
+
+/* Slim bar across the bottom of the opening screen: quick links,
+   availability, and location (status-bar idea from samgoddard.co.uk). */
+.hero__strip {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem 2rem;
+  margin-top: clamp(0.5rem, 2vh, 1.25rem);
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.hero__strip a { color: var(--ink); }
+.hero__strip a:hover, .hero__strip a:focus-visible { color: var(--accent); }
+.hero__strip-links span { margin: 0 0.35em; }
+.hero__status { display: inline-flex; align-items: center; gap: 0.7rem; color: var(--ink-soft); }
+.hero__status i {
+  position: relative;
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.hero__status i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes ping { 75%, 100% { opacity: 0; transform: scale(2.4); } }
 
 /* Shown only if the 3D animation can't run on a device. */
 .hero__fallback { display: none; }
@@ -330,7 +384,36 @@ main, .site-footer { position: relative; z-index: 1; }
 .row__role { margin-top: 0.65rem; font-weight: 500; }
 .row__desc { margin-top: 0.7rem; color: var(--ink-soft); max-width: 36rem; font-size: 0.97rem; }
 
+/* Leadership: a tighter list, so it doesn't repeat the Experience layout. */
+/* Sized so the list takes up about as much height as the original layout. */
+.rows--dense .row {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: baseline;
+  padding: clamp(1.2rem, 4.95vw - 1.75rem, 3.1rem) 0;
+}
+.rows--dense h3 { font-size: clamp(1.9rem, 3vw, 2.7rem); }
+.rows--dense .row__role { margin-top: 0.65rem; font-size: 1.05rem; }
+.rows--dense .row__desc { margin-top: 0; font-size: 1.05rem; line-height: 1.6; }
+.rows--dense .row__when { display: flex; flex-wrap: wrap; gap: 0 1.25rem; padding-top: 0.9rem; }
+
+/* Light band holding the reference quote: one switch from dark to light
+   to change the pace of the page (contrast-flip idea from ggdesign.it). */
+.inverse {
+  position: relative;
+  background: var(--ink);
+  color: var(--bg);
+  padding: clamp(5.5rem, 16vh, 10rem) var(--pad);
+  text-align: center;
+}
+.inverse ::selection { background: var(--bg); color: var(--ink); }
+.inverse .label { color: var(--muted-on-light); }
+.quote--inverse { max-width: 54rem; margin: 0 auto; }
+.quote--inverse blockquote p { font-size: clamp(2rem, 4.2vw, 3.6rem); line-height: 1.06; }
+.quote--inverse figcaption { justify-items: center; margin-top: 2rem; }
+
 .quote { margin-top: clamp(3.5rem, 9vh, 6rem); }
+.quote--inverse { margin-top: 0; }
 .quote blockquote p {
   font-family: var(--serif);
   font-style: italic;
@@ -402,7 +485,6 @@ main, .site-footer { position: relative; z-index: 1; }
   line-height: 0.88;
   letter-spacing: -0.03em;
 }
-.contact__lede { margin-top: 1.75rem; color: var(--ink-soft); font-size: 1.05rem; }
 .contact__emails { margin-top: 2rem; display: grid; gap: 0.7rem; justify-items: start; }
 .contact__email {
   font-family: var(--serif);
@@ -450,6 +532,8 @@ main, .site-footer { position: relative; z-index: 1; }
 .js .hero__intro > *:nth-child(2) { transition-delay: 0.6s; }
 .js .hero__intro > *:nth-child(3) { transition-delay: 0.7s; }
 .js .site-header { opacity: 0; transition: opacity 1s ease 0.6s; }
+.js .hero__strip { opacity: 0; transition: opacity 1s var(--ease) 0.85s; }
+.js.is-ready .hero__strip { opacity: 1; }
 
 .js.is-ready .hero__name .line > span { transform: none; }
 .js.is-ready .hero__intro > * { opacity: 1; transform: none; }
@@ -474,7 +558,11 @@ main, .site-footer { position: relative; z-index: 1; }
 /* ---------- Smaller screens ---------- */
 
 @media (max-width: 899px) {
-  .nav a:not(:last-child) { display: none; }
+  .nav a:not(:last-child), .nav__sep, .site-header__meta { display: none; }
+  .hero__strip { flex-direction: column; align-items: flex-start; gap: 0.55rem; }
+  .rows--dense .row { grid-template-columns: 1fr; gap: 0.6rem; padding: clamp(1.6rem, 3.5vh, 2.4rem) 0; }
+  .rows--dense .row__role, .rows--dense .row__desc { font-size: 0.97rem; }
+  .rows--dense .row__when { padding-top: 0.6rem; }
 
   .hero { grid-template-columns: 1fr; gap: 1.25rem; padding-bottom: 2rem; }
   .hero__name { font-size: clamp(4.2rem, 21vw, 8rem); }
@@ -500,7 +588,8 @@ main, .site-footer { position: relative; z-index: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .scroll-cue i::after { animation: none; }
+  .scroll-cue i::after, .hero__status i::after { animation: none; }
+  .js .hero__strip { transition-duration: 0.01s; transition-delay: 0s; }
   .js .hero__name .line > span,
   .js .hero__intro > *,
   .js [data-reveal],

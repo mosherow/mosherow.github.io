@@ -20,7 +20,8 @@
     field:     { shape: 'field',     d: { x: 0,     y: 0,     s: 1.0,  a: 0.5 },  m: { x: 0,    y: 0,     s: 1.0,  a: 0.4 },  tilt: 0,    rot: 0,   spin: 0.03, wave: 0 },
     record:    { shape: 'record',    d: { x: 0.56,  y: -0.02, s: 1.32, a: 0.9 },  m: { x: 0.35, y: 0.05,  s: 0.8,  a: 0.3 },  tilt: 1.0,  rot: 0,   spin: 0.22, wave: 0 },
     bars:      { shape: 'bars',      d: { x: -0.56, y: 0.02,  s: 0.92, a: 0.72 },  m: { x: 0,    y: -0.1,  s: 0.56, a: 0.17 }, tilt: 0.1,  rot: 0.5, spin: 0,    wave: 0 },
-    guitarist: { shape: 'guitarist', d: { x: 0.5,   y: -0.02, s: 1.32, a: 1.0 },  m: { x: 0.12, y: 0,     s: 1.0,  a: 0.28 }, tilt: 0,    rot: 0,   spin: 0,    wave: 0 },
+    flock:     { shape: 'flock',     d: { x: -0.5,  y: 0.02,  s: 0.68, a: 0.8 },  m: { x: 0,    y: -0.05, s: 0.46, a: 0.17 }, tilt: -0.24, rot: 0.2,  spin: 0,  wave: 0 },
+    guitarist: { shape: 'guitarist', d: { x: 0.5,   y: -0.02, s: 1.14, a: 1.0 },  n: { x: 0.57, s: 0.8 }, m: { x: 0.03, y: 0,     s: 0.6,  a: 0.28 }, tilt: 0,    rot: 0,   spin: 0,    wave: 0, face: true },
     wave:      { shape: 'sheet',     d: { x: 0,     y: -0.62, s: 1.2,  a: 0.75 }, m: { x: 0,    y: -0.6,  s: 0.62, a: 0.6 },  tilt: 0.5,  rot: 0,   spin: 0,    wave: 1 }
   };
 
@@ -40,6 +41,8 @@
     'attribute vec4 aFrom;',
     'attribute vec4 aTo;',
     'attribute vec3 aRand;',
+    'attribute vec3 aWingFrom;',
+    'attribute vec3 aWingTo;',
     'uniform float uProgress, uTime, uAspect, uFocal, uCam, uSize, uDpr, uMotion, uMouseOn;',
     'uniform vec2 uRotFrom, uRotTo;',
     'uniform vec3 uOffFrom, uOffTo;',
@@ -50,7 +53,23 @@
     'varying vec3 vColor;',
     'vec3 rotX(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x, c*p.y - s*p.z, s*p.y + c*p.z); }',
     'vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c*p.x + s*p.z, p.y, -s*p.x + c*p.z); }',
-    'vec3 place(vec3 p, vec2 rot, vec3 off, float wave){',
+    // Per-dot motion marks ("wing"). Every shape's dots are all zeros,
+    // which means "never move on their own", except two kinds:
+    //  z = 1: the lead bird's wing. x = how far out along the wing the dot
+    //     is (+ one side, - the other), y = flap timing. The wing swings
+    //     up and down around the body, and the body bobs against it.
+    //  z >= 2: a speaker cone. x, y and (z - 2) are how far that dot
+    //     moves at the peak of each beat. Nothing else uses the beat.
+    'vec3 place(vec3 p, vec3 wing, vec2 rot, vec3 off, float wave){',
+    '  float isFlap = step(0.5, wing.z) - step(1.5, wing.z);',
+    '  float isCone = step(1.5, wing.z);',
+    '  float flap = sin(uTime * 4.0 + wing.y);',
+    '  float ang = isFlap * flap * (0.8 + 1.6 * abs(wing.x));',
+    '  p.y += isFlap * (abs(wing.x) * sin(ang) - 0.022 * flap);',
+    '  p.z -= isFlap * wing.x * (1.0 - cos(ang));',
+    // a kick drum at 100 beats per minute: a quick push out, then a slow settle
+    '  float k = fract(uTime * 1.6667) * 9.0;',
+    '  p += isCone * k * exp(1.0 - k) * vec3(wing.x, wing.y, wing.z - 2.0);',
     '  float env = 0.35 + 0.65 * cos(p.x * 0.55) * cos(p.x * 0.55);',
     '  p.y += wave * env * (sin(p.x * 2.4 + uTime * 1.2 + p.z * 3.5) * 0.17 + sin(p.x * 5.3 - uTime * 0.9 + p.z * 2.0) * 0.05);',
     '  p = rotY(p, rot.y);',
@@ -64,8 +83,8 @@
     'void main(){',
     '  float t = clamp(uProgress * 1.5 - aRand.x * 0.5, 0.0, 1.0);',
     '  t = t * t * (3.0 - 2.0 * t);',
-    '  vec3 a = place(aFrom.xyz, uRotFrom, uOffFrom, uWaveFrom);',
-    '  vec3 b = place(aTo.xyz, uRotTo, uOffTo, uWaveTo);',
+    '  vec3 a = place(aFrom.xyz, aWingFrom, uRotFrom, uOffFrom, uWaveFrom);',
+    '  vec3 b = place(aTo.xyz, aWingTo, uRotTo, uOffTo, uWaveTo);',
     '  vec3 p = mix(a, b, t);',
     '  float burst = sin(3.14159265 * t);',
     '  p += (aRand - 0.5) * vec3(1.5, 1.1, 1.5) * burst * 0.5;',
@@ -196,6 +215,148 @@
     return out;
   }
 
+  // A flock of geese flying in a V, seen mostly from the side, like a
+  // flock passing overhead. The lead bird is out front and biggest; the
+  // birds get smaller toward the back of each arm, and the two arms are
+  // uneven (one long and shallow, one short and steep). Only the leader
+  // flaps; every other bird is frozen with its wings in its own position.
+  // Returns the dots plus, for each dot, wing data the shader uses to
+  // flap the leader (all zeros for the other birds).
+  function makeFlock(N) {
+    var pos = new Float32Array(N * 4), wing = new Float32Array(N * 3);
+
+    // each bird: [x, y, size, brightness, wing angle (+ up, - down), wing bend, flaps?]
+    var birds = [[0, 0, 1.15, 1, 0, 0, 1]];
+    var upper = [1.0, -0.75, 0.6, 1.2, -0.9, 0.75], lower = [-0.8, 1.0, 0.55, -0.65, 1.1];
+    function arm(poses, dx, dy, gap) {
+      var x = 0, y = 0, prev = 1.15;
+      for (var k = 1; k <= poses.length; k++) {
+        var size = Math.max(0.4, 0.92 - 0.09 * k), step = gap * (prev + size) / 2;
+        x += step * dx; y += step * dy; prev = size;
+        birds.push([x, y, size, 0.9 - 0.07 * k, poses[k - 1], (k % 2 ? -0.35 : 0.3), 0]);
+      }
+    }
+    arm(upper, -0.96, -0.3, 0.52);   // long, shallow arm
+    arm(lower, -0.6, -0.82, 0.66);   // short, steep arm
+
+    // share the dots out by bird size so small birds aren't overcrowded
+    var weights = birds.map(function (b) { return b[2] * b[2]; }), wsum = 0;
+    weights.forEach(function (w) { wsum += w; });
+    var cx = 0.75, cy = 0.5, i = 0;
+
+    function egg(cxp, cyp, rx, ry, rz) {
+      var u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, rr = Math.sqrt(1 - u * u);
+      return [cxp + u * rx, cyp + rr * Math.cos(th) * ry, rr * Math.sin(th) * rz];
+    }
+
+    for (var b = 0; b < birds.length; b++) {
+      var B = birds[b], S = B[2];
+      var n = b === birds.length - 1 ? N - i : Math.round(N * weights[b] / wsum);
+      var phase = Math.random() * 6.28;
+      for (var j = 0; j < n && i < N; j++, i++) {
+        var q, a, reach = 0, r = Math.random();
+        if (r < 0.17) {
+          q = egg(0, 0, 0.11, 0.032, 0.036); a = 0.9;              // body
+        } else if (r < 0.235) {
+          var t = Math.random();                                   // neck, reaching forward and a little up
+          q = [0.1 + t * 0.13, 0.008 + t * 0.02 + (Math.random() - 0.5) * 0.016, (Math.random() - 0.5) * 0.016]; a = 0.85;
+        } else if (r < 0.27) {
+          q = egg(0.245, 0.03, 0.026, 0.015, 0.015); a = 1.0;      // head
+          if (Math.random() < 0.25) { q = [0.27 + Math.random() * 0.03, 0.025, 0]; }  // bill
+        } else if (r < 0.29) {
+          var tv = Math.random();                                  // tail
+          q = [-0.11 - tv * 0.05, 0.004 + (Math.random() - 0.5) * 0.008, (Math.random() - 0.5) * (0.02 + tv * 0.04)]; a = 0.7;
+        } else {
+          // wing: wide at the shoulder, swept back, tapering to the tip,
+          // rotated up or down around the body by this bird's wing angle
+          var side = Math.random() < 0.5 ? -1 : 1, u;
+          do { u = Math.random(); } while (Math.random() > 1 - 0.65 * u);
+          var chord = 0.1 * (1 - 0.65 * u), lead = 0.045 - 0.17 * u * u, v = Math.random();
+          var span = 0.33 * u, ang = B[4] + B[5] * u;
+          q = [lead - v * chord, 0.012 + span * Math.sin(ang), side * (0.028 + span * Math.cos(ang))];
+          a = v < 0.14 ? 1.0 : 0.45 + 0.3 * (1 - v);
+          reach = side * span;
+        }
+        pos[i * 4] = cx + B[0] + q[0] * S;
+        pos[i * 4 + 1] = cy + B[1] + q[1] * S;
+        pos[i * 4 + 2] = q[2] * S - (1 - S) * 0.3;
+        pos[i * 4 + 3] = a * B[3];
+        if (B[6]) {
+          wing[i * 3] = reach * S;
+          wing[i * 3 + 1] = phase;
+          wing[i * 3 + 2] = 1;
+        }
+      }
+    }
+    return { pos: pos, wing: wing };
+  }
+
+  // Two tower speakers that stand on either side of the guitarist,
+  // turned slightly in toward him. Each has a big woofer (the cone that
+  // pumps to the beat) and a small tweeter (which stays still).
+  // Returns n dots plus their motion marks (see the shader: only the
+  // woofer cones get the beat).
+  function makeSpeakers(n) {
+    var pos = new Float32Array(n * 4), wing = new Float32Array(n * 3);
+    var W = 0.29, H = 0.7, D = 0.24, bottom = -0.84;
+    // the speakers sit the same distance either side of the middle of
+    // the guitarist's body (C), which is a little left of his photo's middle
+    var C = -0.05, X = 0.7;
+    var woofY = bottom + 0.25, woofR = 0.12, tweetY = bottom + 0.53, tweetR = 0.043;
+    var edges = [
+      [[-1, -1, -1], [1, -1, -1]], [[-1, 1, -1], [1, 1, -1]], [[-1, -1, 1], [1, -1, 1]], [[-1, 1, 1], [1, 1, 1]],
+      [[-1, -1, -1], [-1, 1, -1]], [[1, -1, -1], [1, 1, -1]], [[-1, -1, 1], [-1, 1, 1]], [[1, -1, 1], [1, 1, 1]],
+      [[-1, -1, -1], [-1, -1, 1]], [[1, -1, -1], [1, -1, 1]], [[-1, 1, -1], [-1, 1, 1]], [[1, 1, -1], [1, 1, 1]]
+    ];
+    for (var i = 0; i < n; i++) {
+      var sgn = i % 2 ? 1 : -1, yaw = -sgn * 0.3, c = Math.cos(yaw), sn = Math.sin(yaw);
+      var x, y, z, a, m = null, r = Math.random();
+      if (r < 0.24) {
+        // the cabinet's edges
+        var e = edges[Math.floor(Math.random() * 12)], t = Math.random();
+        x = (e[0][0] + (e[1][0] - e[0][0]) * t) * W / 2;
+        y = bottom + H / 2 + (e[0][1] + (e[1][1] - e[0][1]) * t) * H / 2;
+        z = (e[0][2] + (e[1][2] - e[0][2]) * t) * D / 2;
+        a = 0.85;
+      } else if (r < 0.3) {
+        // a light dusting on the front, sides and top (the cabinet's body)
+        var f = Math.random();
+        if (f < 0.6) { x = (Math.random() - 0.5) * W; y = bottom + Math.random() * H; z = D / 2; }
+        else if (f < 0.85) { x = (Math.random() < 0.5 ? -0.5 : 0.5) * W; y = bottom + Math.random() * H; z = (Math.random() - 0.5) * D; }
+        else { x = (Math.random() - 0.5) * W; y = bottom + H; z = (Math.random() - 0.5) * D; }
+        a = 0.22;
+      } else if (r < 0.86) {
+        // woofer: an outer ring, ridged cone, and a bright dust cap
+        var th = Math.random() * Math.PI * 2, q = Math.random(), rr;
+        if (q < 0.16) { rr = woofR * (1 + (Math.random() - 0.5) * 0.05); a = 1.0; }
+        else if (q < 0.3) { rr = 0.035 * Math.sqrt(Math.random()); a = 1.0; }
+        else { rr = 0.04 + Math.sqrt(Math.random()) * (woofR * 0.9 - 0.04); rr = Math.round(rr / 0.018) * 0.018; a = 0.45 + 0.35 * Math.random(); }
+        x = rr * Math.cos(th); y = woofY + rr * Math.sin(th);
+        z = D / 2 + 0.005 - 0.035 * (1 - rr / woofR);
+        // how far it moves on each beat: the cone swells out and pushes
+        // forward; the outer ring barely moves
+        var give = rr > woofR * 0.95 ? 0.25 : 1;
+        m = [x * 0.16 * give, (y - woofY) * 0.16 * give, 0.05 * give * (1 - 0.6 * (rr / woofR) * (rr / woofR))];
+      } else {
+        // tweeter
+        var th2 = Math.random() * Math.PI * 2, rr2 = Math.random() < 0.4 ? tweetR : tweetR * Math.sqrt(Math.random());
+        x = rr2 * Math.cos(th2); y = tweetY + rr2 * Math.sin(th2); z = D / 2 + 0.004;
+        a = rr2 === tweetR ? 0.95 : 0.55;
+      }
+      // turn the cabinet toward the guitarist and set it in place
+      pos[i * 4] = C + sgn * X + c * x + sn * z;
+      pos[i * 4 + 1] = y;
+      pos[i * 4 + 2] = -sn * x + c * z - 0.3;
+      pos[i * 4 + 3] = a;
+      if (m) {
+        wing[i * 3] = c * m[0] + sn * m[2];
+        wing[i * 3 + 1] = m[1];
+        wing[i * 3 + 2] = 2 + (-sn * m[0] + c * m[2]);
+      }
+    }
+    return { pos: pos, wing: wing };
+  }
+
   // A flat sheet of dots; the shader makes it ripple like a sound wave.
   function makeSheet(N) {
     var out = new Float32Array(N * 4);
@@ -297,7 +458,7 @@
     gl.useProgram(prog);
 
     var loc = {};
-    ['aFrom', 'aTo', 'aRand'].forEach(function (n) { loc[n] = gl.getAttribLocation(prog, n); });
+    ['aFrom', 'aTo', 'aRand', 'aWingFrom', 'aWingTo'].forEach(function (n) { loc[n] = gl.getAttribLocation(prog, n); });
     ['uProgress', 'uTime', 'uAspect', 'uFocal', 'uCam', 'uSize', 'uDpr', 'uMotion', 'uMouseOn', 'uRotFrom', 'uRotTo',
       'uOffFrom', 'uOffTo', 'uWaveFrom', 'uWaveTo', 'uAlphaFrom', 'uAlphaTo', 'uView', 'uMouse', 'uColor', 'uAccent'
     ].forEach(function (n) { loc[n] = gl.getUniformLocation(prog, n); });
@@ -319,6 +480,12 @@
       bars: buffer(makeBars(N)),
       sheet: buffer(makeSheet(N))
     };
+    // wing data for each dot; only the flock has any, every other shape
+    // uses noWings (all zeros), which means "don't flap"
+    var flock = makeFlock(N);
+    shapes.flock = buffer(flock.pos);
+    var noWings = buffer(new Float32Array(N * 3));
+    var wings = { flock: buffer(flock.wing) };
 
     gl.disable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
@@ -385,6 +552,16 @@
       var d = scene.d;
       if (d.x === 0) return d;
       var f = Math.min(1, Math.max(0, (aspect - 1.0) / 0.75));
+      // A wide scene (the guitarist with a speaker on each side) can't be
+      // pushed toward the edge, or a speaker falls off the screen. Below
+      // a 1.6 wide-to-tall ratio it eases toward its own narrow-screen
+      // place (n) instead, and shrinks further on very narrow windows.
+      if (scene.n && aspect < 1.6) {
+        var at16 = { x: d.x + 0.18 * 0.2, s: d.s * 0.944 }, n = scene.n;
+        var t = Math.max(0, (aspect - 1.33) / 0.27);
+        var shrink = Math.min(1, aspect / 1.33);
+        return { x: n.x + (at16.x - n.x) * t, y: d.y, s: (n.s + (at16.s - n.s) * t) * shrink, a: d.a };
+      }
       return { x: d.x + (d.x > 0 ? 1 : -1) * 0.18 * (1 - f), y: d.y, s: d.s * (0.72 + 0.28 * f), a: d.a };
     }
 
@@ -397,15 +574,26 @@
         mouse.ty = 1 - (e.clientY / window.innerHeight) * 2;
         mouse.ton = 1;
       }, { passive: true });
-      document.documentElement.addEventListener('mouseleave', function () { mouse.ton = 0; });
+      // when the cursor leaves the window, ease back to the neutral angle
+      // (as if the cursor were in the middle of the window)
+      function leave() { mouse.tx = 0; mouse.ty = 0; mouse.ton = 0; }
+      document.documentElement.addEventListener('mouseleave', leave);
+      document.addEventListener('mouseout', function (e) { if (!e.relatedTarget) leave(); });
     }
 
     var state = { s: 0, time: 0, last: 0, intro: reduced ? 1 : 0, running: false, debug: null };
 
+    // Only one animation loop may run at a time. rafId holds its next frame,
+    // so leaving the tab can cancel it and coming back can't start a second
+    // loop (each extra loop used to add speed).
+    var rafId = 0;
+
     function frame(now) {
+      rafId = 0;
       if (!state.running) return;
-      requestAnimationFrame(frame);
-      var dt = Math.min(0.05, (now - state.last) / 1000 || 0.016);
+      rafId = requestAnimationFrame(frame);
+      var dt = (now - state.last) / 1000;
+      dt = dt > 0 ? Math.min(0.05, dt) : 0;
       state.last = now;
       tick(dt);
     }
@@ -422,21 +610,28 @@
       var A = scenes[at.i], B = scenes[Math.min(at.i + 1, scenes.length - 1)], p = at.p;
       var va = view(A), vb = view(B);
       var fromBuf = shapes[A.shape] || shapes.field, toBuf = shapes[B.shape] || shapes.field;
+      var fromWing = wings[A.shape] || noWings, toWing = wings[B.shape] || noWings;
       var alphaFrom = va.a, alphaTo = vb.a, fromScale = va.s;
+      var halfW = HALF_HEIGHT * aspect;
+      // A scene sitting off to one side is seen a little from the side,
+      // like a TV from the edge of a room. Scenes marked "face" (the
+      // guitarist and his speakers, which have a clear front) turn by
+      // that viewing angle so they look straight-on with the cursor in
+      // the middle of the window.
+      function facing(scene, v) { return scene.face ? -Math.atan(v.x * halfW / CAMERA) : 0; }
 
       // opening: the dots gather from a loose cloud into the first shape
       if (state.intro < 1 && !state.debug) {
         state.intro = Math.min(1, state.intro + dt / 2.8);
         if (at.i === 0 && at.p === 0) {
           var e = 1 - Math.pow(1 - state.intro, 3);
-          B = A; vb = va; toBuf = fromBuf; alphaTo = va.a;
-          fromBuf = shapes.field; alphaFrom = 0; fromScale = 1.5;
+          B = A; vb = va; toBuf = fromBuf; toWing = fromWing; alphaTo = va.a;
+          fromBuf = shapes.field; fromWing = noWings; alphaFrom = 0; fromScale = 1.5;
           A = SCENES.field;
           p = e;
         }
       }
 
-      var halfW = HALF_HEIGHT * aspect;
       mouse.x += (mouse.tx - mouse.x) * 0.06;
       mouse.y += (mouse.ty - mouse.y) * 0.06;
       mouse.on += (mouse.ton - mouse.on) * 0.08;
@@ -445,14 +640,16 @@
       bind(loc.aFrom, fromBuf, 4);
       bind(loc.aTo, toBuf, 4);
       bind(loc.aRand, randBuf, 3);
+      bind(loc.aWingFrom, fromWing, 3);
+      bind(loc.aWingTo, toWing, 3);
 
       gl.uniform1f(loc.uProgress, p);
       gl.uniform1f(loc.uTime, state.time);
       gl.uniform1f(loc.uAspect, aspect);
       gl.uniform1f(loc.uDpr, dpr);
       gl.uniform1f(loc.uSize, mobile ? 1.5 : 1.75);
-      gl.uniform2f(loc.uRotFrom, A.tilt, A.rot + A.spin * state.time);
-      gl.uniform2f(loc.uRotTo, B.tilt, B.rot + B.spin * state.time);
+      gl.uniform2f(loc.uRotFrom, A.tilt, A.rot + A.spin * state.time + facing(A, va));
+      gl.uniform2f(loc.uRotTo, B.tilt, B.rot + B.spin * state.time + facing(B, vb));
       gl.uniform3f(loc.uOffFrom, va.x * halfW, va.y * HALF_HEIGHT, fromScale);
       gl.uniform3f(loc.uOffTo, vb.x * halfW, vb.y * HALF_HEIGHT, vb.s);
       gl.uniform1f(loc.uWaveFrom, A.wave);
@@ -471,16 +668,22 @@
       state.running = true;
       state.last = performance.now();
       state.s = (window.scrollY || window.pageYOffset) + vh / 2;
-      requestAnimationFrame(frame);
+      if (!rafId) rafId = requestAnimationFrame(frame);
+    }
+
+    function stop() {
+      state.running = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
     }
 
     window.addEventListener('resize', resize);
     window.addEventListener('load', measure);
     if (window.ResizeObserver) new ResizeObserver(measure).observe(document.body);
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { state.running = false; } else { start(); }
+      if (document.hidden) { stop(); } else { start(); }
     });
-    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); state.running = false; });
+    canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); stop(); });
 
     resize();
 
@@ -490,7 +693,15 @@
       loadImage('assets/shapes/guitarist.png')
     ]).then(function (imgs) {
       shapes.portrait = buffer(sampleImage(imgs[0], N, { base: 0.07, gamma: 1.5, edge: 0.55, depth: 0.26, alphaBase: 0.2, alphaGain: 0.85, fadeFrom: 0.66 }));
-      shapes.guitarist = buffer(sampleImage(imgs[1], N, { base: 0.08, gamma: 1.4, edge: 0.5, depth: 0.22, alphaBase: 0.2, alphaGain: 0.8, fadeFrom: 0.86 }));
+      // the guitarist keeps 90% of the dots so he stays as detailed as
+      // before; the two speakers beside him get the rest
+      var ng = Math.round(N * 0.9), stage = new Float32Array(N * 4), stageWing = new Float32Array(N * 3);
+      var speakers = makeSpeakers(N - ng);
+      stage.set(sampleImage(imgs[1], ng, { base: 0.08, gamma: 1.4, edge: 0.5, depth: 0.22, alphaBase: 0.2, alphaGain: 0.8, fadeFrom: 0.86 }));
+      stage.set(speakers.pos, ng * 4);
+      stageWing.set(speakers.wing, ng * 3);
+      shapes.guitarist = buffer(stage);
+      wings.guitarist = buffer(stageWing);
       start();
       return {
         // for testing: hold a given scene, e.g. Stage.api.hold(2, 0)

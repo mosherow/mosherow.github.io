@@ -34,6 +34,21 @@
   }
   setTimeout(ready, 3500);
 
+  // A photo that slides in should be fully downloaded and ready to draw
+  // first; otherwise the slide plays over a half-loaded picture and
+  // looks choppy. Waits at most a second and a half, then shows it anyway.
+  function whenPhotoReady(el, show) {
+    var img = el.querySelector('img');
+    if (!img) return show();
+    var done = false;
+    function go() { if (!done) { done = true; show(); } }
+    setTimeout(go, 1500);
+    img.loading = 'eager';
+    if (img.decode) img.decode().then(go, go);
+    else if (img.complete) go();
+    else { img.addEventListener('load', go); img.addEventListener('error', go); }
+  }
+
   // ---- fade things in when they scroll into view
   var revealEls = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
   if ('IntersectionObserver' in window) {
@@ -41,13 +56,32 @@
       var shown = 0;
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
-        entry.target.style.setProperty('--d', (shown * 0.09) + 's');
-        entry.target.classList.add('is-in');
-        io.unobserve(entry.target);
+        var el = entry.target;
+        el.style.setProperty('--d', (shown * 0.09) + 's');
+        io.unobserve(el);
         shown++;
+        if (el.getAttribute('data-reveal') === 'img') whenPhotoReady(el, function () { el.classList.add('is-in'); });
+        else el.classList.add('is-in');
       });
     }, { rootMargin: '0px 0px -10% 0px', threshold: 0.06 });
     revealEls.forEach(function (el) { io.observe(el); });
+
+    // Start downloading the page's photos about two screens before you
+    // reach them, so they're ready by the time they slide in. This
+    // watches each photo's frame, not the photo: the photo is masked off
+    // until it slides in, and the browser counts a masked photo as out of
+    // sight, so on its own it wouldn't start downloading until the slide
+    // had already begun.
+    var early = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        early.unobserve(entry.target);
+        var img = entry.target.querySelector('img');
+        img.loading = 'eager';
+        if (img.decode) img.decode().catch(function () {});
+      });
+    }, { rootMargin: '0px 0px 200% 0px' });
+    Array.prototype.forEach.call(document.querySelectorAll('img[loading="lazy"]'), function (img) { early.observe(img.parentNode); });
 
     // ---- highlight the current section in the menu
     var links = {};
