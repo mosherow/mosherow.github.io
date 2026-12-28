@@ -121,11 +121,12 @@
     var r = play.getBoundingClientRect();
     return r.top < window.innerHeight && r.bottom > 0 ? window.Stage.api : null;
   }
-  // i = which string (0 is low E), at = where along it, loud = 0 to 1
+  // i = which string (0 is low E), at = where along it, loud = 0 to 1,
+  // x = where on the screen, so it's heard from that side
   function pluck(i, at, loud, x, wait) {
     var stage = window.Stage && window.Stage.api;
     if (stage) setTimeout(function () { stage.pluck(i, at, 0.03 + loud * 0.07); }, (wait || 0) * 1000);
-    if (Guitar) Guitar.string(i, loud, x * 1.4 - 0.7, wait);
+    if (Guitar) Guitar.string(i, loud, (x / window.innerWidth * 2 - 1) * 0.8, wait);
   }
   // how far down the screen each string is at this x
   function stringLines(stage, x) {
@@ -148,8 +149,8 @@
         if (was * is <= 0 && was !== 0) crossed.push({ i: i, at: line.at, when: Math.abs(was) / (Math.abs(was) + Math.abs(is) || 1) });
       });
       // one quick move can cross several strings: play them in order
-      var took = Math.min(120, now - pt) / 1000;
-      crossed.forEach(function (c) { pluck(c.i, c.at, Math.min(1, speed / 3.2), x / window.innerWidth, c.when * took); });
+      var took = Math.min(120, now - pt) / 1000, from = px;
+      crossed.forEach(function (c) { pluck(c.i, c.at, Math.min(1, speed / 3.2), from + (x - from) * c.when, c.when * took); });
     }
     px = x; py = y; pt = now;
   }, { passive: true });
@@ -167,12 +168,12 @@
       var off = Math.abs(line.y - e.clientY) * Math.cos(line.slope);   // straight-line distance to the string
       if (off < near) { near = off; best = { i: i, at: line.at }; }
     });
-    if (best) pluck(best.i, best.at, 0.6, e.clientX / window.innerWidth);
+    if (best) pluck(best.i, best.at, 0.6, e.clientX);
   });
 
   var down = true;
   function strum() {
-    for (var n = 0; n < 6; n++) pluck(down ? n : 5 - n, 0.4 + Math.random() * 0.2, 0.55, 0.5, n * 0.038);
+    for (var n = 0; n < 6; n++) pluck(down ? n : 5 - n, 0.4 + Math.random() * 0.2, 0.55, window.innerWidth / 2, n * 0.038);
     down = !down;
   }
   function setSound(want) {
