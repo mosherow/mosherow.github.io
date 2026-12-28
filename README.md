@@ -3,7 +3,7 @@
 A one-page portfolio with a 3D dot animation. It is plain HTML, CSS, and
 JavaScript: there is nothing to install and no build step.
 
-Live at https://mosherow.github.io/ (first published Nov 16, 2026). GitHub
+Live at https://maddenosherow.com/ (first published Nov 16, 2026). GitHub
 Pages serves whatever is on the `main` branch of the `mosherow.github.io`
 repository, so pushing a change there updates the live site in about a minute.
 
