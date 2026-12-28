@@ -172,7 +172,7 @@ main, .site-footer { position: relative; z-index: 1; }
   min-height: 100vh;
   min-height: 100svh;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr;
   align-items: end;
   gap: 2rem;
   padding: 7rem var(--pad) clamp(1.75rem, 5vh, 3.25rem);
@@ -193,27 +193,26 @@ main, .site-footer { position: relative; z-index: 1; }
 }
 .hero__name .line > span { display: block; }
 
-.hero__intro {
-  max-width: 19rem;
-  padding-bottom: 0.9rem;
-  display: grid;
-  gap: 1rem;
-}
-.hero__intro p:first-child { font-size: 1.05rem; line-height: 1.45; color: var(--ink); }
+.hero__foot { position: relative; }
 
+/* Sits at the right edge, just above the bar's line. */
 .scroll-cue {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
   display: inline-flex;
   align-items: center;
   gap: 0.9rem;
-  margin-top: 0.75rem;
   text-decoration: none;
   width: fit-content;
+  color: var(--ink);
+  font-size: 0.8rem;
 }
 .scroll-cue i {
   display: block;
-  width: 3.5rem;
+  width: 4rem;
   height: 1px;
-  background: var(--line);
+  background: rgba(236, 231, 223, 0.35);
   position: relative;
   overflow: hidden;
 }
@@ -233,7 +232,6 @@ main, .site-footer { position: relative; z-index: 1; }
 /* Slim bar across the bottom of the opening screen: quick links,
    availability, and location (status-bar idea from samgoddard.co.uk). */
 .hero__strip {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -295,9 +293,6 @@ main, .site-footer { position: relative; z-index: 1; }
 }
 
 .section-head {
-  display: flex;
-  align-items: baseline;
-  gap: 1.25rem;
   margin-bottom: clamp(2rem, 5vh, 3.5rem);
 }
 .section-head h2 {
@@ -347,7 +342,9 @@ main, .site-footer { position: relative; z-index: 1; }
 }
 .about__photo { aspect-ratio: 2 / 3; max-height: 78vh; justify-self: end; width: 100%; }
 
-.facts { margin-top: clamp(4rem, 10vh, 7rem); border-top: 1px solid var(--line); }
+/* the Musician section above already leaves the space */
+.education { padding-top: 0; }
+.facts { border-top: 1px solid var(--line); }
 .facts__row {
   display: grid;
   grid-template-columns: 9rem 1fr auto;
@@ -459,6 +456,18 @@ main, .site-footer { position: relative; z-index: 1; }
 .mini span { color: var(--ink-soft); font-size: 0.95rem; }
 .mini .label { margin-top: 0.25rem; }
 
+/* ---------- Playable guitar ---------- */
+
+.play { min-height: 100vh; min-height: 100svh; touch-action: pan-y; padding-top: clamp(5.5rem, 14vh, 9rem); }
+.play__buttons { margin-top: 1.5rem; display: flex; align-items: center; gap: 1.5rem; }
+.strum, .sound { background: none; border: 0; cursor: pointer; transition: color 0.3s, border-color 0.3s; }
+.strum { padding: 0.8rem 1.2rem; border: 1px solid rgba(236, 231, 223, 0.35); border-radius: 99px; background: var(--bg); color: var(--ink); }
+.sound { padding: 0.8rem 0; }
+.sound[aria-pressed="true"] { color: var(--ink); }
+.strum:hover, .sound:hover { color: var(--accent); border-color: var(--accent); }
+@media (max-width: 599px) { .play .statement { max-width: 10rem; } }   /* clear of the first string */
+.no-webgl .play { display: none; }
+
 .band { position: relative; padding: 0 var(--pad); }
 /* shows the whole photo, sized so it never runs taller than the screen */
 .music__photo {
@@ -470,22 +479,25 @@ main, .site-footer { position: relative; z-index: 1; }
 /* ---------- Contact ---------- */
 
 .contact {
-  min-height: 100vh;
-  min-height: 100svh;
+  /* one screen tall together with the footer, so at the very bottom of the
+     page the whole section shows (main.js measures the footer) */
+  min-height: calc(100vh - var(--footer, 4rem));
+  min-height: calc(100svh - var(--footer, 4rem));
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: flex-start;
+  /* the words sit in the top half, above the crowd */
+  padding-top: clamp(4.25rem, 12vh, 8rem);
 }
 .contact__title {
   margin-top: 1.25rem;
   font-family: var(--serif);
   font-weight: 400;
-  font-size: clamp(4.5rem, 14vw, 13rem);
+  font-size: clamp(4.5rem, min(14vw, 22.5vh), 13rem);   /* shrinks on short windows, to stay above the crowd */
   line-height: 0.88;
   letter-spacing: -0.03em;
 }
-.contact__emails { margin-top: 2rem; display: grid; gap: 0.7rem; justify-items: start; }
+.contact__emails { margin-top: min(2rem, 3.2vh); display: grid; gap: 0.7rem; justify-items: start; }
 .contact__email {
   font-family: var(--serif);
   font-size: clamp(1.7rem, 4.2vw, 3.4rem);
@@ -497,7 +509,8 @@ main, .site-footer { position: relative; z-index: 1; }
   transition: color 0.3s, border-color 0.3s;
 }
 .contact__email:hover { color: var(--accent); border-color: var(--accent); }
-.contact__links { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; }
+.contact__email, .contact__links { text-shadow: 0 0 6px var(--bg), 0 0 14px var(--bg); }
+.contact__links { margin-top: min(2rem, 3.2vh); display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; }
 
 /* ---------- Footer ---------- */
 
@@ -508,6 +521,7 @@ main, .site-footer { position: relative; z-index: 1; }
   gap: 0.75rem 2rem;
   padding: 1.5rem var(--pad) 1.75rem;
   border-top: 1px solid var(--line);
+  background: var(--bg);
   font-family: var(--mono);
   font-size: 0.72rem;
   letter-spacing: 0.08em;
@@ -524,19 +538,17 @@ main, .site-footer { position: relative; z-index: 1; }
   transition: transform 1.3s var(--ease);
 }
 .js .hero__name .line:nth-child(2) > span { transition-delay: 0.1s; }
-.js .hero__intro > * {
+.js .scroll-cue {
   opacity: 0;
   transform: translateY(14px);
   transition: opacity 1s var(--ease) 0.5s, transform 1s var(--ease) 0.5s;
 }
-.js .hero__intro > *:nth-child(2) { transition-delay: 0.6s; }
-.js .hero__intro > *:nth-child(3) { transition-delay: 0.7s; }
 .js .site-header { opacity: 0; transition: opacity 1s ease 0.6s; }
 .js .hero__strip { opacity: 0; transition: opacity 1s var(--ease) 0.85s; }
 .js.is-ready .hero__strip { opacity: 1; }
 
 .js.is-ready .hero__name .line > span { transform: none; }
-.js.is-ready .hero__intro > * { opacity: 1; transform: none; }
+.js.is-ready .scroll-cue { opacity: 1; transform: none; }
 .js.is-ready .site-header { opacity: 1; }
 
 .js [data-reveal] {
@@ -564,9 +576,8 @@ main, .site-footer { position: relative; z-index: 1; }
   .rows--dense .row__role, .rows--dense .row__desc { font-size: 0.97rem; }
   .rows--dense .row__when { padding-top: 0.6rem; }
 
-  .hero { grid-template-columns: 1fr; gap: 1.25rem; padding-bottom: 2rem; }
+  .hero { gap: 1.25rem; padding-bottom: 2rem; }
   .hero__name { font-size: clamp(4.2rem, 21vw, 8rem); }
-  .hero__intro { max-width: 24rem; padding-bottom: 0; }
   .scroll-cue { display: none; }
 
   .about__grid { grid-template-columns: 1fr; }
@@ -591,7 +602,7 @@ main, .site-footer { position: relative; z-index: 1; }
   .scroll-cue i::after, .hero__status i::after { animation: none; }
   .js .hero__strip { transition-duration: 0.01s; transition-delay: 0s; }
   .js .hero__name .line > span,
-  .js .hero__intro > *,
+  .js .scroll-cue,
   .js [data-reveal],
   .js [data-reveal="img"] img {
     transition-duration: 0.01s;

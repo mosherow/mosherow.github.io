@@ -18,6 +18,15 @@
     if (img) img.src = img.getAttribute('data-src');
   }
 
+  // ---- tell the Contact section how tall the footer is
+  var footer = document.querySelector('.site-footer');
+  function measureFooter() { root.style.setProperty('--footer', footer.offsetHeight + 'px'); }
+  if (footer) {
+    measureFooter();
+    window.addEventListener('resize', measureFooter);
+    window.addEventListener('load', measureFooter);
+  }
+
   // ---- 3D dot animation (falls back to a plain photo if it can't run)
   var canvas = document.getElementById('stage');
   if (window.Stage && canvas) {
@@ -100,6 +109,83 @@
     });
   } else {
     revealEls.forEach(function (el) { el.classList.add('is-in'); });
+  }
+
+  // ---- the playable guitar. Its strings are drawn by the 3D animation
+  // (particles.js) and its notes are made in sound.js. Run the cursor
+  // across the strings, or tap one, to pluck it.
+  var play = document.getElementById('play'), Guitar = window.Guitar;
+  var strumBtn = document.querySelector('.strum'), soundBtn = document.querySelector('.sound');
+  function guitarOn() {
+    if (!play || !window.Stage || !window.Stage.api) return null;
+    var r = play.getBoundingClientRect();
+    return r.top < window.innerHeight && r.bottom > 0 ? window.Stage.api : null;
+  }
+  // i = which string (0 is low E), at = where along it, loud = 0 to 1
+  function pluck(i, at, loud, x, wait) {
+    var stage = window.Stage && window.Stage.api;
+    if (stage) setTimeout(function () { stage.pluck(i, at, 0.03 + loud * 0.07); }, (wait || 0) * 1000);
+    if (Guitar) Guitar.string(i, loud, x * 1.4 - 0.7, wait);
+  }
+  // how far down the screen each string is at this x
+  function stringLines(stage, x) {
+    var h = canvas.clientHeight;
+    return stage.stringsAt(x / canvas.clientWidth).map(function (hit) { return hit && { y: hit.y * h, at: hit.at, slope: hit.slope }; });
+  }
+  function overGuitar(y) { var r = play.getBoundingClientRect(); return y >= r.top && y <= r.bottom; }
+
+  // Moving across a string, in any direction, plucks it. (On phones, a
+  // sideways swipe strums; swiping up or down still scrolls the page.)
+  var px = null, py = 0, pt = 0;
+  window.addEventListener('pointermove', function (e) {
+    var x = e.clientX, y = e.clientY, now = performance.now(), stage = guitarOn();
+    if (stage && px !== null && (x !== px || y !== py) && overGuitar(y)) {
+      var before = stringLines(stage, px), after = stringLines(stage, x);
+      var speed = Math.sqrt((x - px) * (x - px) + (y - py) * (y - py)) / Math.max(8, now - pt), crossed = [];
+      after.forEach(function (line, i) {
+        if (!line || !before[i]) return;
+        var was = py - before[i].y, is = y - line.y;
+        if (was * is <= 0 && was !== 0) crossed.push({ i: i, at: line.at, when: Math.abs(was) / (Math.abs(was) + Math.abs(is) || 1) });
+      });
+      // one quick move can cross several strings: play them in order
+      var took = Math.min(120, now - pt) / 1000;
+      crossed.forEach(function (c) { pluck(c.i, c.at, Math.min(1, speed / 3.2), x / window.innerWidth, c.when * took); });
+    }
+    px = x; py = y; pt = now;
+  }, { passive: true });
+  function lift() { px = null; }
+  document.documentElement.addEventListener('mouseleave', lift);
+  window.addEventListener('pointerdown', function (e) { px = e.clientX; py = e.clientY; pt = performance.now(); }, { passive: true });
+  window.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') lift(); }, { passive: true });
+  window.addEventListener('pointercancel', lift, { passive: true });
+
+  if (play) play.addEventListener('click', function (e) {
+    var stage = guitarOn(), best = null, near = 30;
+    if (!stage || e.target.closest('button')) return;
+    stringLines(stage, e.clientX).forEach(function (line, i) {
+      if (!line) return;
+      var off = Math.abs(line.y - e.clientY) * Math.cos(line.slope);   // straight-line distance to the string
+      if (off < near) { near = off; best = { i: i, at: line.at }; }
+    });
+    if (best) pluck(best.i, best.at, 0.6, e.clientX / window.innerWidth);
+  });
+
+  var down = true;
+  function strum() {
+    for (var n = 0; n < 6; n++) pluck(down ? n : 5 - n, 0.4 + Math.random() * 0.2, 0.55, 0.5, n * 0.038);
+    down = !down;
+  }
+  function setSound(want) {
+    var on = Guitar.turn(want);
+    soundBtn.hidden = false;
+    soundBtn.setAttribute('aria-pressed', String(on));
+    soundBtn.textContent = on ? 'Sound on' : 'Sound off';
+    strumBtn.textContent = on ? 'Strum' : 'Strum with sound';
+  }
+  if (strumBtn && soundBtn && Guitar && Guitar.supported) {
+    strumBtn.hidden = false;
+    strumBtn.addEventListener('click', function () { if (!Guitar.isOn()) setSound(true); strum(); });
+    soundBtn.addEventListener('click', function () { setSound(!Guitar.isOn()); });
   }
 
   var year = document.getElementById('year');
